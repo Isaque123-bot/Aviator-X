@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f2027">
+  <title>Aviator X - Jogo do Avião</title>
+  <style>
+    * {
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+      color: white;
+      text-align: center;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 600px;
+      width: 100%;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      margin: 0 0 20px 0;
+      font-size: 2.5em;
+      text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #game {
+      position: relative;
+      height: 400px;
+      background: linear-gradient(to bottom, #87CEEB 0%, #98D8E8 50%, #B0E0E6 100%);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      cursor: pointer;
+      margin-bottom: 20px;
+    }
+
+    .cloud {
+      position: absolute;
+      background: rgba(255,255,255,0.8);
+      border-radius: 100px;
+      animation: float 20s linear infinite;
+    }
+
+    @keyframes float {
+      from { transform: translateX(-100px); }
+      to { transform: translateX(calc(100% + 200px)); }
+    }
+
+    #plane {
+      position: absolute;
+      bottom: 30px;
+      left: 30px;
+      font-size: 50px;
+      transition: transform 0.05s linear;
+      filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3));
+      z-index: 10;
+    }
+
+    .trail {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: rgba(255,255,255,0.6);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    #multiplier {
+      font-size: 56px;
+      font-weight: bold;
+      margin: 20px 0;
+      color: #00ffcc;
+      text-shadow: 0 0 10px rgba(0,255,204,0.5);
+      background: rgba(0,0,0,0.5);
+      padding: 15px;
+      border-radius: 20px;
+      display: inline-block;
+      min-width: 200px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    .bet-control {
+      background: rgba(0,0,0,0.3);
+      border-radius: 15px;
+      padding: 15px;
+      margin: 10px 0;
+    }
+
+    .bet-control label {
+      display: block;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+
+    .bet-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .bet-buttons button {
+      padding: 8px 15px;
+      font-size: 14px;
+      background: #ffd700;
+      color: #333;
+      margin: 0;
+    }
+
+    .bet-buttons span {
+      font-size: 20px;
+      font-weight: bold;
+      min-width: 80px;
+      background: rgba(0,0,0,0.5);
+      padding: 8px;
+      border-radius: 10px;
+    }
+
+    #betSlider {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      margin: 20px 0;
+    }
+
+    button {
+      padding: 15px 40px;
+      font-size: 18px;
+      font-weight: bold;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    #start {
+      background: linear-gradient(135deg, #11998e, #38ef7d);
+      color: white;
+      box-shadow: 0 5px 15px rgba(56,239,125,0.3);
+    }
+
+    #cashout {
+      background: linear-gradient(135deg, #eb3349, #f45c43);
+      color: white;
+      box-shadow: 0 5px 15px rgba(235,51,73,0.3);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .bet-adjust {
+      padding: 8px 15px;
+      background: #ffd700;
+      color: #333;
+      margin: 0;
+    }
+
+    #scoreboard {
+      background: rgba(0,0,0,0.3);
+      border-radius: 15px;
+      padding: 15px;
+      margin-top: 20px;
+      backdrop-filter: blur(10px);
+    }
+
+    #scoreboard h3 {
+      margin: 10px 0;
+      font-size: 1.2em;
+    }
+
+    #scoreboard span {
+      color: #ffd700;
+      font-size: 1.3em;
+      font-weight: bold;
+    }
+
+    #history {
+      background: rgba(0,0,0,0.3);
+      border-radius: 15px;
+      padding: 15px;
+      margin-top: 20px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    #history h4 {
+      margin: 0 0 10px 0;
+    }
+
+    #historyList {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .history-item {
+      background: rgba(0,0,0,0.5);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .history-item.win {
+      background: rgba(0,255,0,0.3);
+      border-left: 3px solid #00ff00;
+    }
+
+    .history-item.loss {
+      background: rgba(255,0,0,0.3);
+      border-left: 3px solid #ff0000;
+    }
+
+    .game-status {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 24px;
+      font-weight: bold;
+      color: white;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+      background: rgba(0,0,0,0.7);
+      padding: 10px 20px;
+      border-radius: 10px;
+      pointer-events: none;
+      z-index: 20;
+      animation: fadeInOut 1s ease;
+    }
+
+    @keyframes fadeInOut {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+      50% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+    }
+
+    /* Botão de reset */
+    .reset-btn {
+      background: rgba(255,255,255,0.2);
+      padding: 8px 20px;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 10px;
+      }
+      
+      #game {
+        height: 350px;
+      }
+      
+      #multiplier {
+        font-size: 40px;
+        min-width: 150px;
+      }
+      
+      button {
+        padding: 12px 30px;
+        font-size: 16px;
+      }
+      
+      #plane {
+        font-size: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>✈️ AVIATOR X ✈️</h1>
+
+  <div id="game">
+    <div id="plane">✈️</div>
+  </div>
+
+  <div id="multiplier">1.00x</div>
+
+  <div class="bet-control">
+    <label>💰 Valor da Aposta:</label>
+    <div class="bet-buttons">
+      <button class="bet-adjust" data-change="-5">-5</button>
+      <span id="currentBet">10.00</span>
+      <button class="bet-adjust" data-change="5">+5</button>
+      <button class="bet-adjust" data-change="10">+10</button>
+    </div>
+    <input type="range" id="betSlider" min="1" max="100" step="1" value="10">
+  </div>
+
+  <div class="button-group">
+    <button id="start">🚀 Iniciar</button>
+    <button id="cashout" disabled>💰 Cashout</button>
+  </div>
+
+  <div id="scoreboard">
+    <h3>💰 Saldo: <span id="balance">100.00</span></h3>
+    <h3>🏆 Melhor Multiplicador: <span id="best">1.00</span>x</h3>
+    <h3>🎮 Partidas: <span id="gamesPlayed">0</span></h3>
+    <h3>📊 Total Lucro: <span id="totalProfit">0.00</span></h3>
+  </div>
+
+  <div id="history">
+    <h4>📜 Últimos Resultados</h4>
+    <div id="historyList"></div>
+  </div>
+
+  <button id="resetGame" class="reset-btn">🔄 Resetar Jogo</button>
+</div>
+
+<script>
+  // ==================== CONFIGURAÇÃO DO JOGO ====================
+  let multiplier = 1;
+  let interval;
+  let playing = false;
+  let balance = 100.00;
+  let best = 1.00;
+  let gamesPlayed = 0;
+  let totalProfit = 0;
+  let currentBet = 10;
+  let crashMultiplier = 0;
+  let history = [];
+
+  // ==================== ELEMENTOS DOM ====================
+  const plane = document.getElementById("plane");
+  const multiplierText = document.getElementById("multiplier");
+  const balanceText = document.getElementById("balance");
+  const bestText = document.getElementById("best");
+  const gamesPlayedText = document.getElementById("gamesPlayed");
+  const totalProfitText = document.getElementById("totalProfit");
+  const currentBetText = document.getElementById("currentBet");
+  const betSlider = document.getElementById("betSlider");
+  const startBtn = document.getElementById("start");
+  const cashoutBtn = document.getElementById("cashout");
+  const resetBtn = document.getElementById("resetGame");
+  const gameArea = document.getElementById("game");
+  const historyList = document.getElementById("historyList");
+
+  // ==================== FUNÇÕES DE SALVAMENTO ====================
+  function loadGameData() {
+    try {
+      const saved = localStorage.getItem('aviatorX');
+      if (saved) {
+        const data = JSON.parse(saved);
+        balance = data.balance !== undefined ? data.balance : 100;
+        best = data.best !== undefined ? data.best : 1;
+        gamesPlayed = data.gamesPlayed !== undefined ? data.gamesPlayed : 0;
+        totalProfit = data.totalProfit !== undefined ? data.totalProfit : 0;
+        history = data.history || [];
+        updateUI();
+        updateHistory();
+      }
+    } catch(e) {
+      console.log('Erro ao carregar dados:', e);
+    }
+  }
+
+  function saveGameData() {
+    try {
+      const data = {
+        balance: balance,
+        best: best,
+        gamesPlayed: gamesPlayed,
+        totalProfit: totalProfit,
+        history: history.slice(-20)
+      };
+      localStorage.setItem('aviatorX', JSON.stringify(data));
+    } catch(e) {
+      console.log('Erro ao salvar dados:', e);
+    }
+  }
+
+  function resetGame() {
+    if (playing) {
+      clearInterval(interval);
+      playing = false;
+    }
+    
+    balance = 100.00;
+    best = 1.00;
+    gamesPlayed = 0;
+    totalProfit = 0;
+    history = [];
+    currentBet = 10;
+    multiplier = 1;
+    
+    updateUI();
+    updateHistory();
+    saveGameData();
+    
+    startBtn.disabled = false;
+    cashoutBtn.disabled = true;
+    multiplierText.innerText = "1.00x";
+    plane.style.transform = 'translate(0px, 0px)';
+    plane.style.filter = '';
+    
+    showMessage('🔄 Jogo reiniciado!', true);
+  }
+
+  // ==================== FUNÇÕES DE UI ====================
+  function updateUI() {
+    balanceText.innerText = balance.toFixed(2);
+    bestText.innerText = best.toFixed(2);
+    gamesPlayedText.innerText = gamesPlayed;
+    totalProfitText.innerText = totalProfit.toFixed(2);
+    currentBetText.innerText = currentBet.toFixed(2);
+    betSlider.value = currentBet;
+  }
+
+  function updateHistory() {
+    historyList.innerHTML = '';
+    const reversedHistory = [...history].reverse();
+    reversedHistory.forEach(item => {
+      const div = document.createElement('div');
+      div.className = `history-item ${item.result}`;
+      div.textContent = `${item.multiplier}x ${item.profit >= 0 ? '+' : ''}${item.profit.toFixed(2)}`;
+      historyList.appendChild(div);
+    });
+  }
+
+  function addToHistory(multiplierValue, profit, result) {
+    history.unshift({
+      multiplier: multiplierValue.toFixed(2),
+      profit: profit,
+      result: result
+    });
+    if (history.length > 20) history.pop();
+    updateHistory();
+    saveGameData();
+  }
+
+  // ==================== EFEITOS VISUAIS ====================
+  function createClouds() {
+    const cloudsContainer = gameArea;
+    for(let i = 0; i < 5; i++) {
+      const cloud = document.createElement('div');
+      cloud.className = 'cloud';
+      const size = Math.random() * 80 + 40;
+      cloud.style.width = size + 'px';
+      cloud.style.height = size + 'px';
+      cloud.style.top = Math.random() * 200 + 50 + 'px';
+      cloud.style.left = Math.random() * 100 + '%';
+      cloud.style.animationDelay = Math.random() * 10 + 's';
+      cloud.style.animationDuration = Math.random() * 15 + 10 + 's';
+      cloudsContainer.appendChild(cloud);
+    }
+  }
+
+  function createTrail(x, y) {
+    const trail = document.createElement('div');
+    trail.className = 'trail';
+    trail.style.left = x + 'px';
+    trail.style.top = y + 'px';
+    gameArea.appendChild(trail);
+    setTimeout(() => trail.remove(), 500);
+  }
+
+  function showMessage(text, isSuccess = true) {
+    const message = document.createElement('div');
+    message.className = 'game-status';
+    message.textContent = text;
+    message.style.background = isSuccess ? 'rgba(0,255,0,0.8)' : 'rgba(255,0,0,0.8)';
+    gameArea.appendChild(message);
+    setTimeout(() => message.remove(), 1000);
+  }
+
+  // ==================== VIBRAÇÃO (ANDROID) ====================
+  function vibrate(duration = 100) {
+    if (window.navigator && window.navigator.vibrate) {
+      window.navigator.vibrate(duration);
+    }
+  }
+
+  // ==================== LÓGICA DO JOGO ====================
+  function startGame() {
+    if (playing) return;
+    
+    if (balance < currentBet) {
+      showMessage('❌ Saldo insuficiente! ❌', false);
+      vibrate(200);
+      return;
+    }
+    
+    multiplier = 1;
+    playing = true;
+    crashMultiplier = Math.random() * 5 + 1.5;
+    
+    startBtn.disabled = true;
+    cashoutBtn.disabled = false;
+    
+    showMessage('🚀 DECOLANDO! 🚀', true);
+    vibrate(50);
+    
+    plane.style.transform = 'translate(0px, 0px)';
+    
+    interval = setInterval(() => {
+      if (!playing) return;
+      
+      multiplier += 0.03;
+      multiplierText.innerText = multiplier.toFixed(2) + "x";
+      
+      const translateX = Math.min(multiplier * 8, gameArea.offsetWidth - 100);
+      const translateY = Math.min(multiplier * 4, gameArea.offsetHeight - 80);
+      const rotation = Math.sin(Date.now() * 0.01) * 3;
+      plane.style.transform = `translate(${translateX}px, -${translateY}px) rotate(${rotation}deg)`;
+      
+      const rect = plane.getBoundingClientRect();
+      const gameRect = gameArea.getBoundingClientRect();
+      createTrail(rect.left - gameRect.left, rect.top - gameRect.top);
+      
+      if (multiplier >= crashMultiplier) {
+        crash();
+      }
+    }, 80);
+  }
+
+  function cashout() {
+    if (!playing) return;
+    
+    const winAmount = currentBet * multiplier;
+    balance += winAmount;
+    totalProfit += winAmount;
+    
+    if (multiplier > best) {
+      best = multiplier;
+      bestText.innerText = best.toFixed(2);
+    }
+    
+    gamesPlayed++;
+    showMessage(`🎉 GANHOU ${winAmount.toFixed(2)}! (${multiplier.toFixed(2)}x) 🎉`, true);
+    addToHistory(multiplier, winAmount - currentBet, 'win');
+    vibrate(100);
+    endGame(true);
+  }
+
+  function crash() {
+    if (!playing) return;
+    
+    const lossAmount = currentBet;
+    balance -= lossAmount;
+    totalProfit -= lossAmount;
+    gamesPlayed++;
+    
+    plane.style.filter = 'drop-shadow(0 0 10px red)';
+    plane.style.transform += ' rotate(90deg)';
+    
+    showMessage(`💥 CRASHOU! Perdeu ${lossAmount.toFixed(2)} 💥`, false);
+    addToHistory(multiplier, -lossAmount, 'loss');
+    vibrate(300);
+    endGame(false);
+  }
+
+  function endGame(isCashout) {
+    clearInterval(interval);
+    playing = false;
+    
+    startBtn.disabled = false;
+    cashoutBtn.disabled = true;
+    
+    updateUI();
+    saveGameData();
+    
+    if (balance <= 0) {
+      showMessage('💀 GAME OVER! Clique em Resetar 💀', false);
+      startBtn.disabled = true;
+      balance = 0;
+      updateUI();
+    }
+    
+    setTimeout(() => {
+      plane.style.filter = '';
+      plane.style.transform = 'translate(0px, 0px)';
+    }, 500);
+  }
+
+  // ==================== AJUSTAR APOSTA ====================
+  function adjustBet(change) {
+    if (playing) return;
+    let newBet = currentBet + change;
+    if (newBet < 1) newBet = 1;
+    if (newBet > balance) newBet = balance;
+    if (newBet > 100) newBet = 100;
+    currentBet = newBet;
+    updateUI();
+  }
+
+  // ==================== EVENT LISTENERS ====================
+  startBtn.onclick = startGame;
+  cashoutBtn.onclick = cashout;
+  resetBtn.onclick = resetGame;
+
+  document.querySelectorAll('.bet-adjust').forEach(btn => {
+    btn.onclick = () => adjustBet(parseFloat(btn.dataset.change));
+  });
+
+  betSlider.oninput = (e) => {
+    if (!playing) {
+      let newBet = parseFloat(e.target.value);
+      if (newBet > balance) newBet = balance;
+      currentBet = newBet;
+      updateUI();
+    }
+  };
+
+  // Prevenir múltiplos cliques
+  let lastClick = 0;
+  [startBtn, cashoutBtn, resetBtn].forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const now = Date.now();
+      if (now - lastClick < 500) e.preventDefault();
+      lastClick = now;
+    });
+  });
+
+  // Efeitos hover nos botões
+  document.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('mouseenter', () => {
+      if (!btn.disabled) btn.style.transform = 'scale(1.05)';
+    });
+    btn.addEventListener('mouseleave', () => {
+      btn.style.transform = 'scale(1)';
+    });
+  });
+
+  // ==================== INICIALIZAÇÃO ====================
+  createClouds();
+  loadGameData();
+  console.log('🎮 Aviator X App carregado com sucesso!');
+</script>
+</body>
+</html>
